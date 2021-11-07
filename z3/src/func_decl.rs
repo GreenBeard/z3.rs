@@ -1,7 +1,7 @@
-use ast;
 use ast::Ast;
+use ast;
 use std::convert::TryInto;
-use std::ffi::CStr;
+use std::ffi::{CStr, CString};
 use std::fmt;
 use z3_sys::*;
 use {Context, FuncDecl, Sort, Symbol, Z3_MUTEX};
@@ -24,6 +24,32 @@ impl<'ctx> FuncDecl<'ctx> {
                 Z3_mk_func_decl(
                     ctx.z3_ctx,
                     name.into().as_z3_symbol(ctx),
+                    domain.len().try_into().unwrap(),
+                    domain.as_ptr(),
+                    range.z3_sort,
+                ),
+            )
+        }
+    }
+
+    pub fn fresh(
+        ctx: &'ctx Context,
+        name: &str,
+        domain: &[&Sort<'ctx>],
+        range: &Sort<'ctx>,
+    ) -> Self {
+        assert!(domain.iter().all(|s| s.ctx.z3_ctx == ctx.z3_ctx));
+        assert_eq!(ctx.z3_ctx, range.ctx.z3_ctx);
+
+        let domain: Vec<_> = domain.iter().map(|s| s.z3_sort).collect();
+
+        unsafe {
+            let prefix = CString::new(name).unwrap();
+            Self::from_raw(
+                ctx,
+                Z3_mk_fresh_func_decl(
+                    ctx.z3_ctx,
+                    prefix.as_ptr(),
                     domain.len().try_into().unwrap(),
                     domain.as_ptr(),
                     range.z3_sort,
