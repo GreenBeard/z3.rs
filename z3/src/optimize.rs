@@ -42,6 +42,15 @@ impl<'ctx> Optimize<'ctx> {
         unsafe { Z3_optimize_assert(self.ctx.z3_ctx, self.z3_opt, ast.get_z3_ast()) };
     }
 
+    /// Get this optimization context.
+    pub fn get_context(&self) -> &'ctx Context {
+        self.ctx
+    }
+
+    pub unsafe fn get_raw_optimize(&self) -> Z3_optimize {
+        self.z3_opt
+    }
+
     /// Assert soft constraint to the optimization context.
     /// Weight is a positive, rational penalty for violating the constraint.
     /// Group is an optional identifier to group soft constraints.
