@@ -8,6 +8,7 @@ use Model;
 use Params;
 use SatResult;
 use Solver;
+use Symbol;
 use Z3_MUTEX;
 
 impl<'ctx> Solver<'ctx> {
@@ -55,6 +56,30 @@ impl<'ctx> Solver<'ctx> {
             z3_slv: unsafe {
                 let guard = Z3_MUTEX.lock().unwrap();
                 let s = Z3_mk_solver(ctx.z3_ctx);
+                Z3_solver_inc_ref(ctx.z3_ctx, s);
+                s
+            },
+        }
+    }
+
+    pub fn new_simple(ctx: &Context) -> Solver {
+        Solver {
+            ctx,
+            z3_slv: unsafe {
+                let guard = Z3_MUTEX.lock().unwrap();
+                let s = Z3_mk_simple_solver(ctx.z3_ctx);
+                Z3_solver_inc_ref(ctx.z3_ctx, s);
+                s
+            },
+        }
+    }
+
+    pub fn new_for_logic<'a>(ctx: &'a Context, logic: &str) -> Solver<'a> {
+        Solver {
+            ctx,
+            z3_slv: unsafe {
+                let guard = Z3_MUTEX.lock().unwrap();
+                let s = Z3_mk_solver_for_logic(ctx.z3_ctx, Symbol::String(logic.to_owned()).as_z3_symbol(ctx));
                 Z3_solver_inc_ref(ctx.z3_ctx, s);
                 s
             },
